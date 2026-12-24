@@ -1,0 +1,6 @@
+{
+  "name": "ReKraft",
+  "description": "Give old things a new story. Explore upcycling possibilities for unused materials and connect with skilled local artisans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
