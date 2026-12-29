@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import {
+  ARTISANS,
   type Artisan,
   type DesignIdea,
   type MaterialKey,
@@ -21,6 +22,7 @@ import { ArtisansSection } from './components/ArtisansSection';
 import { Footer } from './components/Footer';
 import { StoryDrawer } from './components/StoryDrawer';
 import { ArtisanModal, type QuoteRequest } from './components/ArtisanModal';
+import { ArtisanDashboard } from './components/ArtisanDashboard';
 import { LoginModal } from './components/LoginModal';
 import { SavedDrawer } from './components/SavedDrawer';
 import { Toast } from './components/Toast';
@@ -29,6 +31,7 @@ import { Reveal } from './components/Reveal';
 const STORAGE_SAVED = 'rekraft_saved_ideas_v1';
 const STORAGE_QUOTES = 'rekraft_quote_requests_v1';
 const STORAGE_ROLE = 'rekraft_user_role_v1';
+const STORAGE_ARTISAN_ID = 'rekraft_artisan_id_v1';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -61,6 +64,11 @@ export default function App() {
   const [userRole, setUserRole] = useState<string | null>(() =>
     readStorage<string | null>(STORAGE_ROLE, null)
   );
+  const [artisanId, setArtisanId] = useState<string>(() =>
+    readStorage<string>(STORAGE_ARTISAN_ID, 'vijay-raj')
+  );
+  const activeArtisanProfile =
+    ARTISANS.find((artisan) => artisan.id === artisanId) ?? ARTISANS[0];
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -88,6 +96,14 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [userRole]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_ARTISAN_ID, JSON.stringify(artisanId));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [artisanId]);
 
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -170,12 +186,19 @@ export default function App() {
     [notify]
   );
 
+  const handleSignOut = useCallback(() => {
+    setUserRole(null);
+    navigate('home');
+    notify('Signed out of preview session');
+  }, [navigate, notify]);
+
   return (
     <div className="min-h-screen flex flex-col bg-cream text-ink">
       <Navbar
         activeView={activeView}
         onNavigate={navigate}
         onOpenLogin={() => setLoginOpen(true)}
+        onOpenArtisanDashboard={() => navigate('artisan-dashboard')}
         onOpenSaved={() => setSavedOpen(true)}
         savedCount={savedIds.length + quoteRequests.length}
         userRole={userRole}
@@ -301,6 +324,20 @@ export default function App() {
             />
           </div>
         )}
+
+        {activeView === 'artisan-dashboard' &&
+          userRole === 'Artisan' &&
+          activeArtisanProfile && (
+            <div key={`artisan-dashboard-${activeArtisanProfile.id}`}>
+              <ArtisanDashboard
+                artisan={activeArtisanProfile}
+                quoteRequests={quoteRequests}
+                onNavigate={navigate}
+                onNotify={notify}
+                onSignOut={handleSignOut}
+              />
+            </div>
+          )}
       </main>
 
       <Footer
@@ -326,14 +363,16 @@ export default function App() {
         open={loginOpen}
         userRole={userRole}
         onClose={() => setLoginOpen(false)}
-        onSignIn={(role) => {
+        onSignIn={(role, _email, selectedArtisanId) => {
           setUserRole(role);
+          if (role === 'Artisan') {
+            setArtisanId(selectedArtisanId);
+            navigate('artisan-dashboard');
+          }
           notify(`${role} preview session started`);
         }}
-        onSignOut={() => {
-          setUserRole(null);
-          notify('Signed out of preview session');
-        }}
+        onSignOut={handleSignOut}
+        onOpenArtisanDashboard={() => navigate('artisan-dashboard')}
       />
 
       <SavedDrawer

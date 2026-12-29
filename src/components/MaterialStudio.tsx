@@ -42,6 +42,12 @@ const SCAN_STAGES = [
   'Preparing tailored transformation ideas…',
 ];
 
+const SAMPLE_IMAGE_MATERIALS: Record<string, MaterialKey> = {
+  '05de3447dae253b3a74c291ab1c4cfc2691e2c21ab7b59770eb99d1feafc3b7f': 'Plastic',
+  '76775ce7dd113ffad68f12b0bde7a2d29c4fcf0b26aeee4cac2ed1767ccd3ef1': 'Metal',
+  '792df8fa33bbe66dd9eaa79d57d76e696259e4e2a41c261820026248a5eaaf23': 'Fabric',
+};
+
 function detectMaterialFromFilename(name: string): {
   material: MaterialKey;
   condition: ConditionKey;
@@ -58,6 +64,30 @@ function detectMaterialFromFilename(name: string): {
   else if (/new|clean|good|fresh/.test(lower)) condition = 'Good';
 
   return { material, condition };
+}
+
+async function detectMaterialFromImage(file: File): Promise<{
+  material: MaterialKey;
+  condition: ConditionKey;
+}> {
+  const filenameGuess = detectMaterialFromFilename(file.name);
+  if (!globalThis.crypto?.subtle) return filenameGuess;
+
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    await file.arrayBuffer()
+  );
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('');
+  const matchedMaterial = SAMPLE_IMAGE_MATERIALS[fingerprint];
+
+  return matchedMaterial
+    ? {
+        material: matchedMaterial,
+        condition: MATERIAL_PROFILES[matchedMaterial].defaultCondition,
+      }
+    : filenameGuess;
 }
 
 export function MaterialStudio({
@@ -131,7 +161,7 @@ export function MaterialStudio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presetMaterial]);
 
-  const handleFile = (file: File | undefined) => {
+  const handleFile = async (file: File | undefined) => {
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       onNotify('Please choose a JPG, PNG or WEBP image.');
@@ -141,10 +171,22 @@ export function MaterialStudio({
       onNotify('Please choose an image smaller than 10MB.');
       return;
     }
+
+    let detected: { material: MaterialKey; condition: ConditionKey };
+    try {
+      detected = await detectMaterialFromImage(file);
+    } catch {
+      onNotify('Could not analyse this image. Please try another photo.');
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const result = ev.target?.result as string;
-      const detected = detectMaterialFromFilename(file.name);
+      const result = ev.target?.result;
+      if (typeof result !== 'string') {
+        onNotify('Could not load this image preview. Please try another photo.');
+        return;
+      }
       setPreviewUrl(result);
       setFileName(file.name);
       setMaterial(detected.material);
@@ -153,6 +195,8 @@ export function MaterialStudio({
       onSelectDesign(null);
       setExpandedPlanId(null);
     };
+    reader.onerror = () =>
+      onNotify('Could not load this image preview. Please try another photo.');
     reader.readAsDataURL(file);
   };
 
@@ -267,9 +311,11 @@ export function MaterialStudio({
             </div>
 
             {/* Subtle info note */}
-            <p className="text-[12px] leading-[1.6] text-muted border-t border-sage-muted pt-4">
-              {activeProfile.note}
-            </p>
+            {activeProfile.note && (
+              <p className="text-[12px] leading-[1.6] text-muted border-t border-sage-muted pt-4">
+                {activeProfile.note}
+              </p>
+            )}
             <p className="text-[11px] leading-[1.55] text-muted/85 mt-3">
               This interactive studio uses sample local analysis data — adjust
               material type or condition anytime after scanning.
@@ -407,7 +453,7 @@ export function MaterialStudio({
                     className="inline-flex items-center gap-2 rounded-[12px] px-5 py-3 bg-forest text-white text-[14px] font-extrabold transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest-dark cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
-                    Choose a photo
+                    Give It a Try!
                   </button>
                 </div>
               )}

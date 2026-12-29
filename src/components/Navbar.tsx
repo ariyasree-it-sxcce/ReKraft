@@ -6,6 +6,7 @@ interface NavbarProps {
   activeView: PageView;
   onNavigate: (view: PageView, sectionId?: string) => void;
   onOpenLogin: () => void;
+  onOpenArtisanDashboard: () => void;
   onOpenSaved: () => void;
   savedCount: number;
   userRole: string | null;
@@ -23,6 +24,7 @@ export function Navbar({
   activeView,
   onNavigate,
   onOpenLogin,
+  onOpenArtisanDashboard,
   onOpenSaved,
   savedCount,
   userRole,
@@ -118,6 +120,15 @@ export function Navbar({
             >
               <Bookmark className="w-4 h-4 text-terracotta fill-terracotta/20" />
               <span className="tabular-nums">{savedCount}</span>
+            </button>
+          )}
+          {userRole === 'Artisan' && (
+            <button
+              type="button"
+              onClick={onOpenArtisanDashboard}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-bold text-forest rounded-xl hover:bg-sage-soft transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Artisan dashboard
             </button>
           )}
           <button

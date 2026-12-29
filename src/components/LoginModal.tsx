@@ -1,12 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowUpRight, LogOut, X } from 'lucide-react';
+import { ARTISANS } from '../data/rekraftData';
 
 interface LoginModalProps {
   open: boolean;
   userRole: string | null;
   onClose: () => void;
-  onSignIn: (role: 'Customer' | 'Artisan', email: string) => void;
+  onSignIn: (
+    role: 'Customer' | 'Artisan',
+    email: string,
+    artisanId: string
+  ) => void;
   onSignOut: () => void;
+  onOpenArtisanDashboard: () => void;
 }
 
 export function LoginModal({
@@ -15,8 +21,10 @@ export function LoginModal({
   onClose,
   onSignIn,
   onSignOut,
+  onOpenArtisanDashboard,
 }: LoginModalProps) {
   const [role, setRole] = useState<'Customer' | 'Artisan'>('Customer');
+  const [artisanId, setArtisanId] = useState('vijay-raj');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -33,7 +41,7 @@ export function LoginModal({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    onSignIn(role, email.trim());
+    onSignIn(role, email.trim(), artisanId);
     setPassword('');
     onClose();
   };
@@ -73,6 +81,18 @@ export function LoginModal({
 
         {userRole ? (
           <div className="mt-6 flex flex-col gap-2.5">
+            {userRole === 'Artisan' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenArtisanDashboard();
+                }}
+                className="w-full rounded-[12px] px-5 py-3 bg-forest text-white text-[14px] font-extrabold hover:bg-forest-dark transition-colors cursor-pointer"
+              >
+                Open artisan workspace
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -115,6 +135,29 @@ export function LoginModal({
                 </button>
               ))}
             </div>
+
+            {role === 'Artisan' && (
+              <label className="block mb-4">
+                <span className="block text-[12px] font-bold text-ink mb-1.5">
+                  Demo artisan profile
+                </span>
+                <select
+                  value={artisanId}
+                  onChange={(event) => setArtisanId(event.target.value)}
+                  className="w-full px-3.5 py-3 rounded-[10px] border border-line bg-white text-[14px] text-ink outline-none focus:border-forest transition-colors"
+                >
+                  {ARTISANS.map((artisan) => (
+                    <option key={artisan.id} value={artisan.id}>
+                      {artisan.name} · {artisan.category}
+                    </option>
+                  ))}
+                </select>
+                <span className="block text-[11px] leading-relaxed text-muted mt-1.5">
+                  Customer requests sent to this artisan will appear in the demo
+                  workspace.
+                </span>
+              </label>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <label className="block">
