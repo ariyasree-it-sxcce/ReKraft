@@ -4,12 +4,10 @@ import {
   Bookmark,
   Camera,
   Check,
-  Clock,
   RefreshCw,
   Sparkles,
   Trash2,
   Upload,
-  Wrench,
 } from 'lucide-react';
 import {
   DESIGN_IDEAS,
@@ -655,18 +653,10 @@ export function MaterialStudio({
                 {/* Expandable Craft Plan Preview & Artisan Handoff */}
                 {activePlan && (
                   <div className="mt-4 bg-white rounded-[18px] p-4 sm:p-5 shadow-[0_10px_28px_rgba(35,55,43,0.06)] animate-page-enter">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
-                      <div>
-                        <span className="text-[11px] font-bold text-terracotta uppercase tracking-wider">
-                          Selected concept
-                        </span>
-                        <h5 className="font-display font-extrabold text-[17px] text-ink">
-                          {activePlan.name}
-                        </h5>
-                        <p className="text-[12px] text-muted mt-0.5">
-                          {activePlan.whyItWorks}
-                        </p>
-                      </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <h5 className="font-display font-extrabold text-[17px] text-ink">
+                        {activePlan.name}
+                      </h5>
                       <button
                         type="button"
                         onClick={() => onFindArtisan(activePlan)}
@@ -675,36 +665,6 @@ export function MaterialStudio({
                         Find an artisan
                         <ArrowUpRight className="w-4 h-4" />
                       </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-[12px]">
-                      <div>
-                        <p className="font-bold text-ink flex items-center gap-1.5 mb-2">
-                          <Wrench className="w-3.5 h-3.5 text-forest" />
-                          Key preparation steps
-                        </p>
-                        <ol className="space-y-1.5 text-muted list-decimal list-inside">
-                          {activePlan.prepSteps.map((step) => (
-                            <li key={step} className="leading-relaxed">
-                              {step}
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                      <div className="flex flex-col justify-between gap-3">
-                        <div>
-                          <p className="font-bold text-ink flex items-center gap-1.5 mb-2">
-                            <Clock className="w-3.5 h-3.5 text-forest" />
-                            Typical tools &amp; finish
-                          </p>
-                          <p className="text-muted leading-relaxed">
-                            {activePlan.toolsNeeded.join(' · ')}
-                          </p>
-                        </div>
-                        <p className="text-[11px] text-muted/85">
-                          Suggested match: <strong className="text-forest">{activePlan.craft}</strong> artisan · {activePlan.duration} turnaround
-                        </p>
-                      </div>
                     </div>
                   </div>
                 )}
