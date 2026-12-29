@@ -10,6 +10,7 @@ import { Reveal } from './Reveal';
 import { SmartImage } from './SmartImage';
 
 interface ArtisansSectionProps {
+  artisans?: Artisan[];
   onSelectArtisan: (artisan: Artisan) => void;
   onViewAll?: () => void;
   initialFilter?: MaterialKey | 'All';
@@ -27,6 +28,7 @@ const CRAFT_FILTERS: (MaterialKey | 'All')[] = [
 ];
 
 export function ArtisansSection({
+  artisans = ARTISANS,
   onSelectArtisan,
   onViewAll,
   initialFilter = 'All',
@@ -38,7 +40,7 @@ export function ArtisansSection({
   const [query, setQuery] = useState('');
 
   const makers = useMemo(() => {
-    const base = standalone ? ARTISANS : ARTISANS.slice(0, 3);
+    const base = standalone ? artisans : artisans.slice(0, 3);
     if (!standalone) return base;
     const q = query.trim().toLowerCase();
     return base.filter((m) => {
@@ -51,7 +53,7 @@ export function ArtisansSection({
         m.specialties.some((s) => s.toLowerCase().includes(q));
       return matchesCat && matchesQ;
     });
-  }, [standalone, filter, query]);
+  }, [artisans, standalone, filter, query]);
 
   return (
     <section

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import {
   ARTISANS,
@@ -36,6 +36,7 @@ const STORAGE_SAVED = 'rekraft_saved_ideas_v1';
 const STORAGE_QUOTES = 'rekraft_quote_requests_v1';
 const STORAGE_ROLE = 'rekraft_user_role_v1';
 const STORAGE_ARTISAN_ID = 'rekraft_artisan_id_v1';
+const STORAGE_ARTISAN_WORKS = 'rekraft_artisan_works_v1';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -71,8 +72,24 @@ export default function App() {
   const [artisanId, setArtisanId] = useState<string>(() =>
     readStorage<string>(STORAGE_ARTISAN_ID, 'vijay-raj')
   );
+  const [artisanWorks, setArtisanWorks] = useState<
+    Record<string, Artisan['sampleWorks']>
+  >(() => readStorage(STORAGE_ARTISAN_WORKS, {}));
+  const artisanProfiles = useMemo(
+    () =>
+      ARTISANS.map((artisan) => ({
+        ...artisan,
+        sampleWorks: artisanWorks[artisan.id] ?? artisan.sampleWorks,
+      })),
+    [artisanWorks]
+  );
   const activeArtisanProfile =
-    ARTISANS.find((artisan) => artisan.id === artisanId) ?? ARTISANS[0];
+    artisanProfiles.find((artisan) => artisan.id === artisanId) ??
+    artisanProfiles[0];
+  const activeArtisanPortfolio = activeArtisan
+    ? artisanProfiles.find((artisan) => artisan.id === activeArtisan.id) ??
+      activeArtisan
+    : null;
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -203,6 +220,24 @@ export default function App() {
     []
   );
 
+  const handleUpdateArtisanWorks = useCallback(
+    (updatedArtisanId: string, works: Artisan['sampleWorks']) => {
+      const updatedWorks = { ...artisanWorks, [updatedArtisanId]: works };
+      try {
+        window.localStorage.setItem(
+          STORAGE_ARTISAN_WORKS,
+          JSON.stringify(updatedWorks)
+        );
+      } catch {
+        notify('Could not save recent work. Your browser storage may be full.');
+        return false;
+      }
+      setArtisanWorks(updatedWorks);
+      return true;
+    },
+    [artisanWorks, notify]
+  );
+
   const handleOpenSaved = useCallback(() => {
     setSavedOpen(true);
     setQuoteRequests((prev) =>
@@ -268,6 +303,7 @@ export default function App() {
             <HowItWorksSection onNavigate={(v) => navigate(v)} />
 
             <ArtisansSection
+              artisans={artisanProfiles}
               onSelectArtisan={setActiveArtisan}
               onViewAll={() => {
                 setArtisanFilter('All');
@@ -348,6 +384,7 @@ export default function App() {
           <div key={`artisans-${artisanFilter}`} className="animate-page-enter">
             <ArtisansSection
               standalone
+              artisans={artisanProfiles}
               initialFilter={artisanFilter}
               selectedDesign={selectedDesign}
               onClearDesign={() => setSelectedDesign(null)}
@@ -363,6 +400,7 @@ export default function App() {
               <ArtisanDashboard
                 artisan={activeArtisanProfile}
                 quoteRequests={quoteRequests}
+                onWorksChange={handleUpdateArtisanWorks}
                 onNavigate={navigate}
                 onNotify={notify}
                 onRespondToQuote={handleRespondToQuote}
@@ -385,7 +423,7 @@ export default function App() {
       />
 
       <ArtisanModal
-        artisan={activeArtisan}
+        artisan={activeArtisanPortfolio}
         selectedDesign={selectedDesign}
         onClose={() => setActiveArtisan(null)}
         onSubmitQuote={handleSubmitQuote}

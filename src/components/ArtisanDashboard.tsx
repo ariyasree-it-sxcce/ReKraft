@@ -21,6 +21,7 @@ import { SmartImage } from './SmartImage';
 interface ArtisanDashboardProps {
   artisan: Artisan;
   quoteRequests: QuoteRequest[];
+  onWorksChange: (artisanId: string, works: Artisan['sampleWorks']) => boolean;
   onNavigate: (view: PageView) => void;
   onNotify: (message: string) => void;
   onRespondToQuote: (requestId: string, response: QuoteRequestResponse) => void;
@@ -38,6 +39,7 @@ function priceToNumber(cost: string): string {
 export function ArtisanDashboard({
   artisan,
   quoteRequests,
+  onWorksChange,
   onNavigate,
   onNotify,
   onRespondToQuote,
@@ -115,16 +117,28 @@ export function ArtisanDashboard({
     }
 
     const id = `${artisan.id}-custom-${Date.now()}`;
-    setWorks((previous) => [
-      {
-        id,
-        title: newWorkTitle.trim(),
-        material: newWorkMaterial.trim(),
-        cost: formatINR(cost),
-        img: newWorkImage,
-      },
-      ...previous,
-    ]);
+    const newWork = {
+      id,
+      title: newWorkTitle.trim(),
+      material: newWorkMaterial.trim(),
+      cost: formatINR(cost),
+      img: newWorkImage,
+    };
+    const updatedWorks = [newWork, ...works];
+    if (
+      !onWorksChange(
+        artisan.id,
+        updatedWorks.map(({ title, material, cost, img }) => ({
+          title,
+          material,
+          cost,
+          img,
+        }))
+      )
+    ) {
+      return;
+    }
+    setWorks(updatedWorks);
     setPrices((previous) => ({ ...previous, [id]: String(cost) }));
     setNewWorkTitle('');
     setNewWorkMaterial('');
