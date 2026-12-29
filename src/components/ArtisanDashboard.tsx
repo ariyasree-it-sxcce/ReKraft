@@ -12,7 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { formatINR, type Artisan, type PageView } from '../data/rekraftData';
-import type { QuoteRequest } from './ArtisanModal';
+import type {
+  QuoteRequest,
+  QuoteRequestResponse,
+} from './ArtisanModal';
 import { SmartImage } from './SmartImage';
 
 interface ArtisanDashboardProps {
@@ -20,10 +23,7 @@ interface ArtisanDashboardProps {
   quoteRequests: QuoteRequest[];
   onNavigate: (view: PageView) => void;
   onNotify: (message: string) => void;
-  onRespondToQuote: (
-    requestId: string,
-    status: 'accepted' | 'rejected'
-  ) => void;
+  onRespondToQuote: (requestId: string, response: QuoteRequestResponse) => void;
   onSignOut: () => void;
 }
 
@@ -61,10 +61,19 @@ export function ArtisanDashboard({
   const [newWorkMaterial, setNewWorkMaterial] = useState('');
   const [newWorkCost, setNewWorkCost] = useState('');
   const [newWorkImage, setNewWorkImage] = useState<string | null>(null);
+  const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(
+    null
+  );
+  const [completionDate, setCompletionDate] = useState('');
+  const [artisanMessage, setArtisanMessage] = useState('');
 
   const incomingRequests = quoteRequests.filter(
     (request) => request.artisanId === artisan.id
   );
+  const today = new Date();
+  const minimumCompletionDate = `${today.getFullYear()}-${String(
+    today.getMonth() + 1
+  ).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -242,14 +251,85 @@ export function ArtisanDashboard({
                     {request.note}
                   </p>
                 )}
+                {acceptingRequestId === request.id &&
+                  request.status !== 'accepted' &&
+                  request.status !== 'rejected' && (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        onRespondToQuote(request.id, {
+                          status: 'accepted',
+                          completionDate,
+                          artisanMessage: artisanMessage.trim(),
+                        });
+                        setAcceptingRequestId(null);
+                        setCompletionDate('');
+                        setArtisanMessage('');
+                      }}
+                      className="mt-4 rounded-[12px] border border-line/70 bg-white/80 p-3.5"
+                    >
+                      <label className="block text-[11px] font-bold text-ink">
+                        Expected completion date
+                        <input
+                          required
+                          type="date"
+                          min={minimumCompletionDate}
+                          value={completionDate}
+                          onChange={(event) =>
+                            setCompletionDate(event.target.value)
+                          }
+                          className="mt-1.5 w-full rounded-[9px] border border-line bg-white px-3 py-2 text-[12px] text-ink outline-none focus:border-forest"
+                        />
+                      </label>
+                      <label className="mt-3 block text-[11px] font-bold text-ink">
+                        Message to customer (optional)
+                        <textarea
+                          value={artisanMessage}
+                          onChange={(event) =>
+                            setArtisanMessage(event.target.value)
+                          }
+                          rows={2}
+                          maxLength={300}
+                          placeholder="Add a short update about the work..."
+                          className="mt-1.5 w-full resize-y rounded-[9px] border border-line bg-white px-3 py-2 text-[12px] text-ink outline-none placeholder:text-muted/70 focus:border-forest"
+                        />
+                      </label>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="submit"
+                          className="rounded-[9px] bg-forest px-3.5 py-2 text-[11px] font-extrabold text-white transition-colors hover:bg-forest-dark cursor-pointer"
+                        >
+                          Accept with date
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAcceptingRequestId(null);
+                            setCompletionDate('');
+                            setArtisanMessage('');
+                          }}
+                          className="rounded-[9px] border border-line bg-white px-3.5 py-2 text-[11px] font-bold text-muted hover:text-ink cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   {request.status === 'accepted' ? (
-                    <span className="inline-flex items-center gap-2 text-[13px] font-extrabold text-white">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 animate-accept-check">
-                        <Check className="h-5 w-5" strokeWidth={3} />
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <span className="inline-flex items-center gap-2 text-[13px] font-extrabold text-white">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 animate-accept-check">
+                          <Check className="h-5 w-5" strokeWidth={3} />
+                        </span>
+                        Request accepted
                       </span>
-                      Request accepted
-                    </span>
+                      {request.completionDate && (
+                        <span className="text-[12px] font-semibold text-white/85">
+                          Due {request.completionDate}
+                        </span>
+                      )}
+                    </div>
                   ) : request.status === 'rejected' ? (
                     <span className="inline-flex items-center gap-2 text-[12px] font-extrabold text-terracotta-dark">
                       <X className="h-4 w-4" strokeWidth={3} />
@@ -259,9 +339,11 @@ export function ArtisanDashboard({
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          onRespondToQuote(request.id, 'accepted')
-                        }
+                        onClick={() => {
+                          setAcceptingRequestId(request.id);
+                          setCompletionDate('');
+                          setArtisanMessage('');
+                        }}
                         className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-forest px-4 py-2 text-[12px] font-extrabold text-white transition-colors hover:bg-forest-dark cursor-pointer"
                       >
                         <Check className="h-4 w-4" />
@@ -269,9 +351,10 @@ export function ArtisanDashboard({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          onRespondToQuote(request.id, 'rejected')
-                        }
+                        onClick={() => {
+                          onRespondToQuote(request.id, { status: 'rejected' });
+                          setAcceptingRequestId(null);
+                        }}
                         className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-line bg-white px-4 py-2 text-[12px] font-bold text-muted transition-colors hover:border-terracotta/40 hover:text-terracotta-dark cursor-pointer"
                       >
                         <X className="h-4 w-4" />

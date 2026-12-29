@@ -21,7 +21,11 @@ import { HowItWorksSection } from './components/HowItWorksSection';
 import { ArtisansSection } from './components/ArtisansSection';
 import { Footer } from './components/Footer';
 import { StoryDrawer } from './components/StoryDrawer';
-import { ArtisanModal, type QuoteRequest } from './components/ArtisanModal';
+import {
+  ArtisanModal,
+  type QuoteRequest,
+  type QuoteRequestResponse,
+} from './components/ArtisanModal';
 import { ArtisanDashboard } from './components/ArtisanDashboard';
 import { LoginModal } from './components/LoginModal';
 import { SavedDrawer } from './components/SavedDrawer';
@@ -187,15 +191,28 @@ export default function App() {
   );
 
   const handleRespondToQuote = useCallback(
-    (requestId: string, status: 'accepted' | 'rejected') => {
+    (requestId: string, response: QuoteRequestResponse) => {
       setQuoteRequests((prev) =>
         prev.map((request) =>
-          request.id === requestId ? { ...request, status } : request
+          request.id === requestId
+            ? { ...request, ...response, customerUpdateUnread: true }
+            : request
         )
       );
     },
     []
   );
+
+  const handleOpenSaved = useCallback(() => {
+    setSavedOpen(true);
+    setQuoteRequests((prev) =>
+      prev.map((request) =>
+        request.customerUpdateUnread
+          ? { ...request, customerUpdateUnread: false }
+          : request
+      )
+    );
+  }, []);
 
   const handleSignOut = useCallback(() => {
     setUserRole(null);
@@ -210,8 +227,11 @@ export default function App() {
         onNavigate={navigate}
         onOpenLogin={() => setLoginOpen(true)}
         onOpenArtisanDashboard={() => navigate('artisan-dashboard')}
-        onOpenSaved={() => setSavedOpen(true)}
+        onOpenSaved={handleOpenSaved}
         savedCount={savedIds.length + quoteRequests.length}
+        notificationCount={
+          quoteRequests.filter((request) => request.customerUpdateUnread).length
+        }
         userRole={userRole}
       />
 

@@ -9,6 +9,7 @@ interface NavbarProps {
   onOpenArtisanDashboard: () => void;
   onOpenSaved: () => void;
   savedCount: number;
+  notificationCount: number;
   userRole: string | null;
 }
 
@@ -27,6 +28,7 @@ export function Navbar({
   onOpenArtisanDashboard,
   onOpenSaved,
   savedCount,
+  notificationCount,
   userRole,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -115,10 +117,23 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenSaved}
-              aria-label={`View ${savedCount} saved ideas`}
+              aria-label={`View ${savedCount} saved ideas${
+                notificationCount
+                  ? ` and ${notificationCount} new artisan ${
+                      notificationCount === 1 ? 'response' : 'responses'
+                    }`
+                  : ''
+              }`}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-bold text-forest rounded-xl hover:bg-sage-soft transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Bookmark className="w-4 h-4 text-terracotta fill-terracotta/20" />
+              <span className="relative">
+                <Bookmark className="w-4 h-4 text-terracotta fill-terracotta/20" />
+                {notificationCount > 0 && (
+                  <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-terracotta px-1 text-[9px] font-extrabold leading-none text-white">
+                    {notificationCount}
+                  </span>
+                )}
+              </span>
               <span className="tabular-nums">{savedCount}</span>
             </button>
           )}
@@ -195,6 +210,11 @@ export function Navbar({
               <span className="tabular-nums text-terracotta font-extrabold">
                 {savedCount}
               </span>
+              {notificationCount > 0 && (
+                <span className="rounded-full bg-terracotta-soft px-2 py-0.5 text-[10px] font-extrabold text-terracotta-dark">
+                  {notificationCount} new
+                </span>
+              )}
             </button>
           )}
         </div>

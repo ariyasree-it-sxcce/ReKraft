@@ -18,7 +18,18 @@ export interface QuoteRequest {
   note: string;
   email: string;
   createdAt: string;
-  status?: 'accepted' | 'rejected';
+  status?: QuoteRequestStatus;
+  completionDate?: string;
+  artisanMessage?: string;
+  customerUpdateUnread?: boolean;
+}
+
+export type QuoteRequestStatus = 'accepted' | 'rejected';
+
+export interface QuoteRequestResponse {
+  status: QuoteRequestStatus;
+  completionDate?: string;
+  artisanMessage?: string;
 }
 
 interface ArtisanModalProps {

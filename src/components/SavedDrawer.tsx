@@ -1,8 +1,18 @@
 import { useEffect } from 'react';
-import { ArrowUpRight, Bookmark, Trash2, X } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, Clock, Trash2, X } from 'lucide-react';
 import { DESIGN_IDEAS, formatINR, type DesignIdea } from '../data/rekraftData';
 import type { QuoteRequest } from './ArtisanModal';
 import { SmartImage } from './SmartImage';
+
+function formatCompletionDate(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day));
+}
 
 interface SavedDrawerProps {
   open: boolean;
@@ -130,20 +140,26 @@ export function SavedDrawer({
           {/* Draft Quotation Requests */}
           <div>
             <h4 className="text-[12px] font-extrabold uppercase tracking-wider text-muted mb-3">
-              Draft quotation requests ({quoteRequests.length})
+              Quotation requests ({quoteRequests.length})
             </h4>
 
             {quoteRequests.length === 0 ? (
               <p className="text-[13px] text-muted bg-white rounded-[16px] p-5 text-center">
-                No draft requests yet. Open an artisan&apos;s portfolio to save
-                a quotation draft.
+                No quotation requests yet. Open an artisan&apos;s portfolio to
+                contact an artisan about a project.
               </p>
             ) : (
               <div className="space-y-2.5">
                 {quoteRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-white rounded-[14px] p-4 flex items-start justify-between gap-3"
+                    className={`rounded-[14px] p-4 flex items-start justify-between gap-3 ${
+                      req.status === 'accepted'
+                        ? 'bg-sage-soft'
+                        : req.status === 'rejected'
+                          ? 'bg-terracotta-soft/70'
+                          : 'bg-white'
+                    }`}
                   >
                     <div className="min-w-0">
                       <strong className="block text-[13px] font-extrabold text-ink">
@@ -152,6 +168,30 @@ export function SavedDrawer({
                       <p className="text-[12px] text-muted mt-0.5">
                         To {req.artisanName} · {req.createdAt}
                       </p>
+                      {req.status === 'accepted' && (
+                        <div className="mt-2.5 rounded-[10px] border border-forest/10 bg-white/75 p-3">
+                          <p className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-forest">
+                            <Check className="h-4 w-4" strokeWidth={3} />
+                            Artisan accepted your request
+                          </p>
+                          {req.completionDate && (
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                              <Clock className="h-3.5 w-3.5 text-forest" />
+                              Expected by {formatCompletionDate(req.completionDate)}
+                            </p>
+                          )}
+                          {req.artisanMessage && (
+                            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
+                              {req.artisanMessage}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {req.status === 'rejected' && (
+                        <p className="mt-2 text-[12px] font-bold text-terracotta-dark">
+                          The artisan declined this request.
+                        </p>
+                      )}
                       {req.note && (
                         <p className="text-[11px] text-muted/85 mt-1 line-clamp-2">
                           {req.note}
