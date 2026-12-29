@@ -18,6 +18,7 @@ export interface QuoteRequest {
   note: string;
   email: string;
   createdAt: string;
+  status?: 'accepted' | 'rejected';
 }
 
 interface ArtisanModalProps {

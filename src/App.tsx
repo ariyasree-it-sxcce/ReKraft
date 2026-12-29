@@ -186,6 +186,17 @@ export default function App() {
     [notify]
   );
 
+  const handleRespondToQuote = useCallback(
+    (requestId: string, status: 'accepted' | 'rejected') => {
+      setQuoteRequests((prev) =>
+        prev.map((request) =>
+          request.id === requestId ? { ...request, status } : request
+        )
+      );
+    },
+    []
+  );
+
   const handleSignOut = useCallback(() => {
     setUserRole(null);
     navigate('home');
@@ -334,6 +345,7 @@ export default function App() {
                 quoteRequests={quoteRequests}
                 onNavigate={navigate}
                 onNotify={notify}
+                onRespondToQuote={handleRespondToQuote}
                 onSignOut={handleSignOut}
               />
             </div>

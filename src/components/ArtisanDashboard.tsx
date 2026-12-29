@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Briefcase,
+  Check,
   Clock,
   Inbox,
   LogOut,
@@ -8,6 +9,7 @@ import {
   Plus,
   Save,
   Upload,
+  X,
 } from 'lucide-react';
 import { formatINR, type Artisan, type PageView } from '../data/rekraftData';
 import type { QuoteRequest } from './ArtisanModal';
@@ -18,6 +20,10 @@ interface ArtisanDashboardProps {
   quoteRequests: QuoteRequest[];
   onNavigate: (view: PageView) => void;
   onNotify: (message: string) => void;
+  onRespondToQuote: (
+    requestId: string,
+    status: 'accepted' | 'rejected'
+  ) => void;
   onSignOut: () => void;
 }
 
@@ -34,6 +40,7 @@ export function ArtisanDashboard({
   quoteRequests,
   onNavigate,
   onNotify,
+  onRespondToQuote,
   onSignOut,
 }: ArtisanDashboardProps) {
   const [works, setWorks] = useState<DashboardWork[]>(() =>
@@ -186,27 +193,93 @@ export function ArtisanDashboard({
             {incomingRequests.map((request) => (
               <article
                 key={request.id}
-                className="rounded-[14px] border border-line bg-cream/60 p-4"
+                className={`rounded-[14px] border p-4 transition-colors duration-300 ${
+                  request.status === 'accepted'
+                    ? 'border-forest bg-forest text-white animate-accept-confirm'
+                    : request.status === 'rejected'
+                      ? 'border-terracotta/25 bg-terracotta-soft'
+                      : 'border-line bg-cream/60'
+                }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-bold text-[14px] text-ink">
+                    <h3
+                      className={`font-bold text-[14px] ${
+                        request.status === 'accepted' ? 'text-white' : 'text-ink'
+                      }`}
+                    >
                       {request.itemName}
                     </h3>
-                    <p className="text-[12px] text-muted mt-1">
+                    <p
+                      className={`text-[12px] mt-1 ${
+                        request.status === 'accepted'
+                          ? 'text-white/75'
+                          : 'text-muted'
+                      }`}
+                    >
                       From {request.email}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted">
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                      request.status === 'accepted'
+                        ? 'text-white/75'
+                        : 'text-muted'
+                    }`}
+                  >
                     <Clock className="w-3.5 h-3.5" />
                     {request.createdAt}
                   </span>
                 </div>
                 {request.note && (
-                  <p className="text-[12px] leading-relaxed text-muted mt-3">
+                  <p
+                    className={`text-[12px] leading-relaxed mt-3 ${
+                      request.status === 'accepted'
+                        ? 'text-white/85'
+                        : 'text-muted'
+                    }`}
+                  >
                     {request.note}
                   </p>
                 )}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  {request.status === 'accepted' ? (
+                    <span className="inline-flex items-center gap-2 text-[13px] font-extrabold text-white">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 animate-accept-check">
+                        <Check className="h-5 w-5" strokeWidth={3} />
+                      </span>
+                      Request accepted
+                    </span>
+                  ) : request.status === 'rejected' ? (
+                    <span className="inline-flex items-center gap-2 text-[12px] font-extrabold text-terracotta-dark">
+                      <X className="h-4 w-4" strokeWidth={3} />
+                      Request declined
+                    </span>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onRespondToQuote(request.id, 'accepted')
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-forest px-4 py-2 text-[12px] font-extrabold text-white transition-colors hover:bg-forest-dark cursor-pointer"
+                      >
+                        <Check className="h-4 w-4" />
+                        Accept request
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onRespondToQuote(request.id, 'rejected')
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-line bg-white px-4 py-2 text-[12px] font-bold text-muted transition-colors hover:border-terracotta/40 hover:text-terracotta-dark cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                        Reject request
+                      </button>
+                    </div>
+                  )}
+                </div>
               </article>
             ))}
           </div>
